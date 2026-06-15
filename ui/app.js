@@ -90,6 +90,12 @@ const VIEW_CONFIG = {
       "likely_recoverable_amount",
     ],
   },
+  guide: {
+    title: "Decision Guide",
+    subtitle: "High-level flow for how the audit system assigns classifications.",
+    dataKey: null,
+    columns: [],
+  },
 };
 
 const CLASSIFICATION_HELP = {
@@ -362,6 +368,20 @@ function getRowsForActiveView() {
 
 function renderTable() {
   const config = VIEW_CONFIG[state.activeView];
+  const isGuide = state.activeView === "guide";
+
+  document.getElementById("viewTitle").textContent = config.title;
+  document.getElementById("viewSubtitle").textContent = config.subtitle;
+  document.getElementById("guideView").hidden = !isGuide;
+  document.getElementById("tableStatus").hidden = isGuide;
+  document.getElementById("tableWrap").hidden = isGuide;
+  document.querySelector(".controls").hidden = isGuide;
+
+  if (isGuide) {
+    renderGuide();
+    return;
+  }
+
   const rows = getRowsForActiveView();
   const pageCount = Math.max(1, Math.ceil(rows.length / state.pageSize));
   state.page = Math.min(state.page, pageCount - 1);
@@ -370,8 +390,6 @@ function renderTable() {
   const visibleRows = rows.slice(startIndex, endIndex);
   const columns = config.columns;
 
-  document.getElementById("viewTitle").textContent = config.title;
-  document.getElementById("viewSubtitle").textContent = config.subtitle;
   document.getElementById("classificationFilter").style.display =
     state.activeView === "all" || state.activeView === "needsReview" ? "block" : "none";
 
@@ -415,6 +433,85 @@ function renderTable() {
       `,
     )
     .join("");
+}
+
+function renderGuide() {
+  const claimCount = (classification) =>
+    number((getSummaryRow(classification) || {}).claim_count || 0);
+
+  document.getElementById("guideView").innerHTML = `
+    <section class="decision-rail" aria-label="Classification process">
+      <article class="decision-step">
+        <span class="step-index">01</span>
+        <h3>Build Row</h3>
+        <p>Join claim to total paid amount, member, and provider. Normalize TINs and dates first.</p>
+      </article>
+      <article class="decision-step">
+        <span class="step-index">02</span>
+        <h3>Price Claim</h3>
+        <p>Start with fee schedule times units. Use carve-out rate when valid. Apply modifier 22 at 1.20x.</p>
+      </article>
+      <article class="decision-step">
+        <span class="step-index">03</span>
+        <h3>Check Context</h3>
+        <p>Confirm member eligibility after history, provider contract after amendments, and duplicate payment count.</p>
+      </article>
+      <article class="decision-step">
+        <span class="step-index">04</span>
+        <h3>Classify</h3>
+        <p>Compare paid to expected, then route to recovery, do-not-recover, review, or paid-correctly.</p>
+      </article>
+    </section>
+
+    <section class="outcome-lanes">
+      <article class="outcome-lane recover">
+        <div>
+          <h3>Recover Candidate</h3>
+          <p>Paid above expected.</p>
+        </div>
+        <div class="outcome-items">
+          <span class="badge likely_overpayment">Likely Overpayment</span>
+          <strong>${claimCount("likely_overpayment")}</strong>
+          <span class="badge duplicate_payment_review">Duplicate Payment Review</span>
+          <strong>${claimCount("duplicate_payment_review")}</strong>
+        </div>
+      </article>
+      <article class="outcome-lane no-recover">
+        <div>
+          <h3>Do Not Recover</h3>
+          <p>Valid exception explains it.</p>
+        </div>
+        <div class="outcome-items">
+          <span class="badge do_not_recover_carveout">Carveout</span>
+          <strong>${claimCount("do_not_recover_carveout")}</strong>
+          <span class="badge do_not_recover_modifier_22">Modifier 22</span>
+          <strong>${claimCount("do_not_recover_modifier_22")}</strong>
+        </div>
+      </article>
+      <article class="outcome-lane review">
+        <div>
+          <h3>Needs Review</h3>
+          <p>Validate before action.</p>
+        </div>
+        <div class="outcome-items">
+          <span class="badge member_eligibility_review">Member Eligibility</span>
+          <strong>${claimCount("member_eligibility_review")}</strong>
+          <span class="badge provider_contract_review">Provider Contract</span>
+          <strong>${claimCount("provider_contract_review")}</strong>
+        </div>
+      </article>
+      <article class="outcome-lane clean">
+        <div>
+          <h3>No Issue</h3>
+          <p>Paid matches expected.</p>
+        </div>
+        <div class="outcome-items">
+          <span class="badge paid_correctly">Paid Correctly</span>
+          <strong>${claimCount("paid_correctly")}</strong>
+        </div>
+      </article>
+    </section>
+  `;
 }
 
 function setActiveView(view) {

@@ -25,10 +25,11 @@
           <button class="tab" data-view="needsReview">Needs Review</button>
           <button class="tab" data-view="all">All Claims</button>
           <button class="tab" data-view="summary">Summary</button>
+          <button class="tab" data-view="guide">Decision Guide</button>
         </aside>
 
         <section class="panel">
-          <div class="toolbar">
+          <div class="toolbar" id="tableToolbar">
             <div>
               <h2 id="viewTitle">Likely Overpayments</h2>
               <p id="viewSubtitle">Claims with paid amount above expected after known exceptions.</p>
@@ -41,8 +42,10 @@
             </div>
           </div>
 
+          <div id="guideView" class="guide-view" hidden></div>
+
           <div class="table-status" id="tableStatus"></div>
-          <div class="table-wrap">
+          <div class="table-wrap" id="tableWrap">
             <table>
               <thead id="tableHead"></thead>
               <tbody id="tableBody"></tbody>

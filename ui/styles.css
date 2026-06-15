@@ -248,6 +248,125 @@ select {
   max-height: calc(100vh - 330px);
 }
 
+[hidden] {
+  display: none !important;
+}
+
+.guide-view {
+  padding: 20px;
+  background: #f8fafc;
+}
+
+.decision-step h3,
+.outcome-lane h3 {
+  margin: 0;
+  letter-spacing: 0;
+}
+
+.decision-step p,
+.outcome-lane p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.decision-rail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 0;
+}
+
+.decision-step {
+  position: relative;
+  display: grid;
+  min-height: 158px;
+  grid-template-rows: auto auto 1fr;
+  gap: 8px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 18px rgba(25, 39, 52, 0.05);
+}
+
+.decision-step::after {
+  position: absolute;
+  top: 21px;
+  right: -12px;
+  z-index: 2;
+  color: var(--blue);
+  background: #f8fafc;
+  content: ">";
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.decision-step:last-child::after {
+  display: none;
+}
+
+.step-index {
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  color: #ffffff;
+  background: var(--blue);
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--blue);
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.outcome-lanes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.outcome-lane {
+  display: grid;
+  min-height: 206px;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--line-strong);
+  border-radius: 8px;
+  box-shadow: 0 8px 18px rgba(25, 39, 52, 0.05);
+}
+
+.outcome-lane.recover {
+  border-top-color: var(--red);
+}
+
+.outcome-lane.no-recover,
+.outcome-lane.clean {
+  border-top-color: var(--green);
+}
+
+.outcome-lane.review {
+  border-top-color: var(--amber);
+}
+
+.outcome-items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-self: end;
+  align-items: center;
+}
+
+.outcome-items strong {
+  font-size: 16px;
+  text-align: right;
+}
+
 table {
   width: 100%;
   min-width: 980px;
@@ -393,8 +512,14 @@ td {
   }
 
   .metrics,
-  .workspace {
+  .workspace,
+  .decision-rail,
+  .outcome-lanes {
     grid-template-columns: 1fr;
+  }
+
+  .decision-step::after {
+    display: none;
   }
 
   .sidebar {
