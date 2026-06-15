@@ -1,3 +1,11 @@
+"""Build the Swan case claims audit evidence files.
+
+The script turns the raw CSVs into one claim-level audit table, then exports the
+small set of files used by the dashboard and memo. The main idea is: price the
+claim, apply known exceptions, and only call something a likely overpayment when
+the higher payment is still unexplained.
+"""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,19 +20,29 @@ TOLERANCE = 0.01
 
 
 def read_csv(name: str) -> pd.DataFrame:
+    """Read a source CSV from data/ without guessing column types."""
+    # Keep every source field as text at first. Claim IDs, member IDs, and TINs
+    # are identifiers, so pandas should not convert them or drop leading zeros.
     return pd.read_csv(DATA_DIR / name, dtype=str, keep_default_na=False)
 
 
 def clean_text(series: pd.Series) -> pd.Series:
+    """Return a stripped string series with blanks instead of null-looking values."""
     return series.fillna("").astype(str).str.strip()
 
 
 def normalize_tin(series: pd.Series) -> pd.Series:
+    """Convert provider TIN values into digit-only join keys."""
+    # TINs can appear as "25-4184780" in one file and "254184780" in another.
+    # Removing non-digits gives us one stable join key.
     cleaned = clean_text(series).str.replace(r"\D+", "", regex=True)
     return cleaned.mask(cleaned == "")
 
 
 def parse_date(series: pd.Series) -> pd.Series:
+    """Parse source date fields while preserving bad dates as missing values."""
+    # The data can contain blank or mixed-format dates. Invalid dates become NaT
+    # so they fall into manual review instead of silently passing a check.
     values = clean_text(series).replace("", pd.NA)
     try:
         return pd.to_datetime(values, errors="coerce", format="mixed")
@@ -33,14 +51,17 @@ def parse_date(series: pd.Series) -> pd.Series:
 
 
 def to_number(series: pd.Series) -> pd.Series:
+    """Convert money, rate, and unit fields to numeric values for audit math."""
     return pd.to_numeric(clean_text(series).replace("", pd.NA), errors="coerce")
 
 
 def money(series: pd.Series) -> pd.Series:
+    """Round dollar-like amounts to cents for clean evidence files."""
     return series.round(2)
 
 
 def load_inputs() -> dict[str, pd.DataFrame]:
+    """Load every raw table needed by the audit."""
     return {
         "claims": read_csv("claims.csv"),
         "payments": read_csv("payments.csv"),
@@ -54,6 +75,7 @@ def load_inputs() -> dict[str, pd.DataFrame]:
 
 
 def prepare_claims(claims: pd.DataFrame) -> pd.DataFrame:
+    """Standardize claim fields and create typed columns used by later checks."""
     claims = claims.copy()
     claims["claim_id"] = clean_text(claims["claim_id"])
     claims["member_id"] = clean_text(claims["member_id"])
@@ -68,11 +90,14 @@ def prepare_claims(claims: pd.DataFrame) -> pd.DataFrame:
 
 
 def prepare_payments(payments: pd.DataFrame) -> pd.DataFrame:
+    """Clean payments and collapse them into one payment summary per claim."""
     payments = payments.copy()
     payments["claim_id"] = clean_text(payments["claim_id"])
     payments["paid_amt_num"] = to_number(payments["paid_amt"])
     payments["paid_date_dt"] = parse_date(payments["paid_date"])
 
+    # Payments are grouped to the claim level because one claim can have more
+    # than one payment row. The count is kept as evidence for duplicate review.
     grouped = (
         payments.groupby("claim_id", as_index=False)
         .agg(
@@ -86,6 +111,7 @@ def prepare_payments(payments: pd.DataFrame) -> pd.DataFrame:
 
 
 def prepare_fees(fees: pd.DataFrame) -> pd.DataFrame:
+    """Prepare the fee schedule rates that become the default expected price."""
     fees = fees.copy()
     fees["cpt"] = clean_text(fees["cpt"])
     fees["allowed_unit_amount_num"] = to_number(fees["allowed_unit_amount"])
@@ -93,6 +119,7 @@ def prepare_fees(fees: pd.DataFrame) -> pd.DataFrame:
 
 
 def prepare_providers(providers: pd.DataFrame) -> pd.DataFrame:
+    """Prepare provider contract fields keyed by normalized TIN."""
     providers = providers.copy()
     providers["provider_tin_clean"] = normalize_tin(providers["tin"])
     providers["provider_name"] = clean_text(providers["name"])
@@ -113,6 +140,7 @@ def prepare_providers(providers: pd.DataFrame) -> pd.DataFrame:
 
 
 def prepare_members(members: pd.DataFrame) -> pd.DataFrame:
+    """Prepare the basic member eligibility window for each member."""
     members = members.copy()
     members["member_id"] = clean_text(members["member_id"])
     members["member_name"] = clean_text(members["name"])
@@ -122,6 +150,7 @@ def prepare_members(members: pd.DataFrame) -> pd.DataFrame:
 
 
 def prepare_amendments(amendments: pd.DataFrame) -> pd.DataFrame:
+    """Prepare provider contract amendments that can change contract validity."""
     amendments = amendments.copy()
     amendments["provider_tin_clean"] = normalize_tin(amendments["provider_tin"])
     amendments["amendment_type"] = clean_text(amendments["amendment_type"])
@@ -140,6 +169,7 @@ def prepare_amendments(amendments: pd.DataFrame) -> pd.DataFrame:
 
 
 def prepare_carveouts(carveouts: pd.DataFrame) -> pd.DataFrame:
+    """Prepare provider/CPT carve-out rates that can override the fee schedule."""
     carveouts = carveouts.copy()
     carveouts["provider_tin_clean"] = normalize_tin(carveouts["provider_tin"])
     carveouts["cpt"] = clean_text(carveouts["cpt"])
@@ -158,6 +188,9 @@ def prepare_carveouts(carveouts: pd.DataFrame) -> pd.DataFrame:
 
 
 def attach_latest_carveout(claims: pd.DataFrame, carveouts: pd.DataFrame) -> pd.DataFrame:
+    """Attach the applicable carve-out rate to each claim, when one exists."""
+    # Carve-outs are provider/CPT-specific contract exceptions. If more than one
+    # matching carve-out exists, use the latest one that was effective by DOS.
     candidate_keys = claims[["claim_id", "provider_tin_clean", "cpt", "dos_dt"]]
     candidates = candidate_keys.merge(
         carveouts,
@@ -184,6 +217,9 @@ def attach_latest_carveout(claims: pd.DataFrame, carveouts: pd.DataFrame) -> pd.
 def attach_eligibility_history(
     audited: pd.DataFrame, eligibility_history: pd.DataFrame
 ) -> pd.DataFrame:
+    """Attach member history flags that show whether history covers the DOS."""
+    # Eligibility history can explain cases that look invalid from the basic
+    # members file alone, such as retroactive reinstatement periods.
     history = eligibility_history.copy()
     history["member_id"] = clean_text(history["member_id"])
     history["period_from_dt"] = parse_date(history["period_from"])
@@ -219,9 +255,15 @@ def attach_eligibility_history(
 
 
 def add_pricing(audited: pd.DataFrame) -> pd.DataFrame:
+    """Calculate expected payment and paid-versus-expected differences."""
+    # Keep both the simple fee-schedule price and the final expected price. The
+    # simple price shows why something looked suspicious before exceptions.
     audited["simple_expected_paid"] = (
         audited["allowed_unit_amount_num"] * audited["units_num"]
     )
+
+    # Contract carve-outs replace the normal fee schedule unit rate before any
+    # modifier is applied.
     audited["carveout_applied"] = audited["carveout_rate_num"].notna()
     audited["unit_rate"] = audited["allowed_unit_amount_num"]
     audited.loc[audited["carveout_applied"], "unit_rate"] = audited.loc[
@@ -232,6 +274,9 @@ def add_pricing(audited: pd.DataFrame) -> pd.DataFrame:
 
     audited["expected_before_modifier"] = audited["unit_rate"] * audited["units_num"]
     audited["modifier_multiplier"] = 1.0
+
+    # Modifier 22 means increased procedural service. Per the project rules, it
+    # prices at 120% of the otherwise expected amount.
     audited.loc[audited["modifier"] == "22", "modifier_multiplier"] = 1.2
     audited["modifier_22_applied"] = audited["modifier"] == "22"
     audited["expected_paid"] = (
@@ -245,6 +290,9 @@ def add_pricing(audited: pd.DataFrame) -> pd.DataFrame:
 
 
 def add_contract_flags(audited: pd.DataFrame) -> pd.DataFrame:
+    """Evaluate provider contract validity before and after amendments."""
+    # Amendments can extend or change a provider contract. We calculate validity
+    # before and after the amendment so the output can explain false positives.
     audited["amendment_applied"] = (
         audited["amendment_type"].notna()
         & audited["amendment_effective_dt"].notna()
@@ -290,6 +338,9 @@ def add_contract_flags(audited: pd.DataFrame) -> pd.DataFrame:
 
 
 def add_member_flags(audited: pd.DataFrame) -> pd.DataFrame:
+    """Evaluate member eligibility using history when history is available."""
+    # The members file gives the simple eligibility window. For members with
+    # detailed history, the history table becomes the authority for DOS coverage.
     audited["member_missing"] = audited["member_name"].isna()
     audited["member_eligible_simple"] = (
         ~audited["member_missing"]
@@ -316,9 +367,12 @@ def add_member_flags(audited: pd.DataFrame) -> pd.DataFrame:
 
 
 def classify_claims(audited: pd.DataFrame) -> pd.DataFrame:
+    """Assign final audit classifications and recoverable amounts."""
     audited["has_payment"] = audited["payment_count"].notna()
     audited["payment_count"] = audited["payment_count"].fillna(0).astype(int)
 
+    # Missing core data blocks a confident conclusion. Those rows are kept in the
+    # master file but sent to manual review.
     missing_core_data = (
         audited["dos_dt"].isna()
         | audited["units_num"].isna()
@@ -334,6 +388,8 @@ def classify_claims(audited: pd.DataFrame) -> pd.DataFrame:
     fully_explained = audited["paid_minus_expected"].abs() <= TOLERANCE
     looked_high_before_exceptions = audited["simple_paid_minus_expected"] > TOLERANCE
 
+    # Order matters here. Start with pricing math, then override with more
+    # specific review buckets that should not be treated as normal recovery.
     audited["classification"] = "paid_correctly"
     audited.loc[underpaid, "classification"] = "possible_underpayment"
     audited.loc[overpaid, "classification"] = "likely_overpayment"
@@ -366,6 +422,8 @@ def classify_claims(audited: pd.DataFrame) -> pd.DataFrame:
         likely, "potential_overpayment"
     ]
 
+    # This reason column feeds do_not_recover.csv. It also preserves explanation
+    # rows that may be paid correctly after an amendment or eligibility history.
     audited["do_not_recover_reason"] = ""
     audited.loc[
         audited["classification"] == "do_not_recover_carveout",
@@ -389,6 +447,7 @@ def classify_claims(audited: pd.DataFrame) -> pd.DataFrame:
 
 
 def format_outputs(audited: pd.DataFrame) -> pd.DataFrame:
+    """Format dates and dollar amounts for CSVs that humans will review."""
     date_cols = [
         "dos_dt",
         "first_paid_date",
@@ -428,8 +487,11 @@ def format_outputs(audited: pd.DataFrame) -> pd.DataFrame:
 
 
 def export_outputs(audited: pd.DataFrame) -> None:
+    """Write the four evidence files used by the memo and dashboard."""
     OUTPUT_DIR.mkdir(exist_ok=True)
 
+    # These columns are the audit trail: source identifiers, pricing inputs,
+    # exception flags, final dollars, and the classification used by the memo/UI.
     output_columns = [
         "claim_id",
         "member_id",
@@ -476,6 +538,8 @@ def export_outputs(audited: pd.DataFrame) -> None:
     existing_columns = [col for col in output_columns if col in audited.columns]
     audited_out = format_outputs(audited[existing_columns].copy())
 
+    # The assignment only needs four evidence files. Re-running the script
+    # overwrites them so the outputs always match the current logic.
     audited_out.to_csv(OUTPUT_DIR / "all_claims_audited.csv", index=False)
     audited_out.loc[audited_out["classification"] == "likely_overpayment"].sort_values(
         "paid_minus_expected", ascending=False
@@ -506,8 +570,11 @@ def export_outputs(audited: pd.DataFrame) -> None:
 
 
 def build_audit() -> pd.DataFrame:
+    """Run the full audit pipeline and return the claim-level audit table."""
     inputs = load_inputs()
 
+    # Each prepare step standardizes one raw file before the joins. This keeps
+    # the merge logic below readable and makes data-quality problems visible.
     claims = prepare_claims(inputs["claims"])
     payments = prepare_payments(inputs["payments"])
     fees = prepare_fees(inputs["fees"])
@@ -516,6 +583,8 @@ def build_audit() -> pd.DataFrame:
     amendments = prepare_amendments(inputs["amendments"])
     carveouts = prepare_carveouts(inputs["carveouts"])
 
+    # Build one claim-level table. Left joins keep every claim in scope, even
+    # when supporting data is missing and the row needs manual review.
     audited = claims.merge(payments, on="claim_id", how="left")
     audited = audited.merge(fees, on="cpt", how="left")
     audited = attach_latest_carveout(audited, carveouts)
@@ -532,6 +601,7 @@ def build_audit() -> pd.DataFrame:
 
 
 def main() -> None:
+    """CLI entry point: build the audit, export files, and print a summary."""
     audited = build_audit()
     export_outputs(audited)
 
