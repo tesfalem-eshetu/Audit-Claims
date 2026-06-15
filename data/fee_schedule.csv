@@ -1,0 +1,102 @@
+cpt,description,allowed_unit_amount
+99213,"Office visit, established, level 3",95.00
+99214,"Office visit, established, level 4",140.00
+99215,"Office visit, established, level 5",195.00
+99203,"Office visit, new, level 3",130.00
+99204,"Office visit, new, level 4",200.00
+99205,"Office visit, new, level 5",265.00
+99211,"Office visit, established, minimal",25.00
+99212,"Office visit, established, level 2",55.00
+99381,"Preventive new, infant",175.00
+99391,"Preventive established, infant",145.00
+99396,"Preventive established, 40-64",175.00
+99397,"Preventive established, 65+",195.00
+90791,Psychiatric diagnostic eval,195.00
+90834,Psychotherapy 45 min,130.00
+90837,Psychotherapy 60 min,175.00
+93000,Electrocardiogram complete,30.00
+93005,ECG tracing only,18.00
+93010,ECG report only,12.00
+93306,Echocardiogram complete,285.00
+93350,Stress echo,350.00
+71046,"Chest X-ray, 2 views",45.00
+73030,Shoulder X-ray,50.00
+73610,Ankle X-ray,48.00
+72148,MRI lumbar w/o contrast,480.00
+70551,MRI brain w/o contrast,510.00
+74176,CT abdomen/pelvis w/o contrast,380.00
+76700,Abdominal ultrasound complete,165.00
+76830,Transvaginal ultrasound,175.00
+76856,Pelvic ultrasound complete,145.00
+80053,Comprehensive metabolic panel,18.00
+80061,Lipid panel,22.00
+85025,CBC with diff,14.00
+83036,Hemoglobin A1c,16.00
+84443,TSH,28.00
+87086,Urine culture,12.00
+87880,Strep A rapid,22.00
+88305,Surgical pathology level IV,95.00
+36415,Routine venipuncture,8.00
+96372,Therapeutic injection,24.00
+96365,"IV infusion, initial hr",145.00
+11042,"Debridement, subq, first 20cm2",165.00
+11055,Paring/cutting benign hyperkeratotic lesion,55.00
+11102,Tangential biopsy of skin,95.00
+11200,Removal skin tags up to 15,110.00
+17000,"Destruction premalignant lesion, first",85.00
+17110,Destruction benign lesion up to 14,125.00
+20610,Major joint injection/aspiration,75.00
+20550,Tendon sheath injection,65.00
+29881,Knee arthroscopy w/ meniscectomy,1850.00
+29827,Shoulder arthroscopy w/ rotator cuff repair,2200.00
+27447,Total knee arthroplasty,4500.00
+27130,Total hip arthroplasty,4800.00
+45378,Diagnostic colonoscopy,480.00
+45380,Colonoscopy w/ biopsy,525.00
+45385,Colonoscopy w/ polyp removal,615.00
+43239,EGD with biopsy,425.00
+43235,EGD diagnostic,380.00
+19120,Excision breast lesion,850.00
+19083,Breast biopsy stereotactic,720.00
+58100,Endometrial biopsy,145.00
+57454,Colposcopy w/ biopsy,225.00
+59400,"Routine OB care, vaginal delivery",3200.00
+59510,"Routine OB care, cesarean",3800.00
+J3490,Unclassified drugs,45.00
+J1100,Dexamethasone injection 1mg,8.00
+J1885,Ketorolac injection 15mg,12.00
+J3301,Triamcinolone acetonide 10mg,6.00
+J7613,Albuterol inhalation,4.00
+Q4081,Epoetin alfa 100 units ESRD,14.00
+A4253,Blood glucose test strips,22.00
+E0114,Crutches underarm wood,45.00
+E0260,Hospital bed semi-electric,165.00
+L1832,Knee orthosis adjustable,285.00
+L3908,Wrist hand orthosis dorsal,125.00
+90471,"Immunization admin, first",22.00
+90686,Influenza vaccine quadrivalent,28.00
+90715,Tdap vaccine,45.00
+90734,Meningococcal vaccine,145.00
+90744,Hep B pediatric vaccine,32.00
+90750,Zoster vaccine recombinant,195.00
+99406,Smoking cessation counseling 3-10 min,18.00
+99407,Smoking cessation counseling >10 min,32.00
+99421,Online digital E&M 5-10 min,20.00
+99422,Online digital E&M 11-20 min,42.00
+99441,Phone E&M 5-10 min,28.00
+99442,Phone E&M 11-20 min,58.00
+99453,Remote monitoring setup,22.00
+99454,Remote monitoring 30 days,65.00
+99457,Remote monitoring services 20 min,52.00
+99490,Chronic care mgmt 20 min,65.00
+99491,Chronic care mgmt 30 min by physician,85.00
+99495,Transitional care mgmt 14 days,195.00
+99496,Transitional care mgmt 7 days,265.00
+99201,"Office visit, new, level 1 (deprecated)",45.00
+99202,"Office visit, new, level 2",90.00
+36410,Venipuncture by physician,28.00
+69210,Cerumen removal,55.00
+12001,Simple wound repair 2.5cm or less,145.00
+12002,Simple wound repair 2.6-7.5cm,185.00
+12011,Simple repair face 2.5cm or less,165.00
+13121,Complex repair scalp 2.6-7.5cm,425.00

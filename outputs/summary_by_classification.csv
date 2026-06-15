@@ -1,0 +1,8 @@
+classification,claim_count,total_paid,total_expected,total_paid_minus_expected,likely_recoverable_amount
+do_not_recover_carveout,5,3600.0,3600.0,0.0,0.0
+do_not_recover_modifier_22,6,1533.6,1533.6,0.0,0.0
+duplicate_payment_review,8,3674.0,1837.0,1837.0,0.0
+likely_overpayment,68,47142.24,27237.0,19905.24,19905.24
+member_eligibility_review,15,1345.0,1345.0,0.0,0.0
+paid_correctly,48334,26365600.0,26365600.0,0.0,0.0
+provider_contract_review,1564,23392.0,865525.0,-842133.0,0.0
