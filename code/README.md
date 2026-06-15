@@ -2,6 +2,10 @@
 
 This folder contains a reproducible Python/pandas audit script for the Swan case.
 
+## Walkthrough
+
+Video walkthrough: https://youtu.be/ldL-uFXgmlE
+
 ## Setup
 
 From the project root:
