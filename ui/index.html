@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Swan Claims Audit</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Swan Case</p>
+        <h1>Claims Audit Dashboard</h1>
+      </div>
+      <div class="run-meta" id="runMeta">Loading outputs...</div>
+    </header>
+
+    <main>
+      <section class="metrics" id="metrics"></section>
+
+      <section class="workspace">
+        <aside class="sidebar">
+          <button class="tab active" data-view="likely">Likely Overpayments</button>
+          <button class="tab" data-view="doNotRecover">Do Not Recover</button>
+          <button class="tab" data-view="needsReview">Needs Review</button>
+          <button class="tab" data-view="all">All Claims</button>
+          <button class="tab" data-view="summary">Summary</button>
+        </aside>
+
+        <section class="panel">
+          <div class="toolbar">
+            <div>
+              <h2 id="viewTitle">Likely Overpayments</h2>
+              <p id="viewSubtitle">Claims with paid amount above expected after known exceptions.</p>
+            </div>
+            <div class="controls">
+              <input id="searchInput" type="search" placeholder="Search claim, provider, CPT" />
+              <select id="classificationFilter" aria-label="Classification filter">
+                <option value="">All classifications</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-status" id="tableStatus"></div>
+          <div class="table-wrap">
+            <table>
+              <thead id="tableHead"></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

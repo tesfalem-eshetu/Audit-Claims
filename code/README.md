@@ -25,6 +25,21 @@ The script reads input files from `data/` and writes four files to `outputs/`:
 - `do_not_recover.csv`
 - `summary_by_classification.csv`
 
+## View The Outputs In The Browser
+
+From the project root:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open:
+
+```text
+http://localhost:8000/ui/
+```
+Make sure port 8000 is free!
+
 ## What The Script Does
 
 For every claim, the script:
@@ -35,4 +50,3 @@ For every claim, the script:
 4. Checks provider contract status after amendments.
 5. Checks member eligibility after eligibility history.
 6. Classifies each claim into a memo-ready audit category.
-
